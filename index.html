@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>GR8 — Контрактное производство электроники</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0C0E;--bg2:#111115;--bg3:#1a1a1f;
+  --surf:rgba(255,255,255,.04);--surf2:rgba(255,255,255,.07);
+  --brd:rgba(255,255,255,.08);--brd2:rgba(255,255,255,.14);
+  --tx:#F0F0F5;--dim:rgba(240,240,245,.5);--dim2:rgba(240,240,245,.28);
+  --bl:#2563EB;--bl2:#3B82F6;--bl3:#60A5FA;
+  --bl-bg:rgba(37,99,235,.08);--bl-brd:rgba(37,99,235,.22);
+  --gn:#22C55E;--gn-bg:rgba(34,197,94,.08);--gn-brd:rgba(34,197,94,.2);
+  --R:12px;--Rsm:8px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.snap-on{scroll-snap-type:y mandatory}
+body.snap-on .S{scroll-snap-align:start}
+
+/* ====== MODE PICKER ====== */
+#picker{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:24px}
+#picker h1{font-size:clamp(1.4rem,4vw,2.4rem);font-weight:900}
+#picker p{color:var(--dim);font-size:.9rem;max-width:420px}
+.pick-btns{display:flex;gap:14px}
+.pick-btn{padding:18px 36px;border-radius:var(--R);border:1.5px solid var(--brd2);background:var(--surf);color:var(--tx);font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;transition:.3s;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pick-btn span{font-size:2rem}
+.pick-btn:hover,.pick-btn.active{border-color:var(--bl);background:var(--bl-bg)}
+.pick-btn small{font-size:.65rem;color:var(--dim)}
+
+/* ====== SLIDE ====== */
+.S{min-height:100vh;min-height:100dvh;position:relative;display:none;flex-direction:column;overflow:hidden}
+body.started .S{display:flex}
+
+/* ====== HEADER ====== */
+.hdr{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,48px);background:rgba(12,12,14,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--brd);z-index:20}
+.logo-ph{width:100px;height:28px;border:1.5px dashed rgba(255,255,255,.12);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.5rem;color:var(--dim2)}
+.hdr-t{font-size:.58rem;font-weight:600;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.hdr-n{font-size:.55rem;font-weight:600;color:var(--dim2);letter-spacing:.08em}
+.bl-line{position:absolute;top:52px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 5%,var(--bl) 50%,transparent 95%);z-index:21}
+
+/* ====== NAV DOTS ====== */
+#nav{position:fixed;right:6px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:5px;z-index:100}
+body.started #nav{display:flex}
+#nav span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.12);cursor:pointer;transition:.25s}
+#nav span.a{background:var(--bl);box-shadow:0 0 6px rgba(37,99,235,.5)}
+@media(min-width:900px){#nav{right:14px;gap:7px}#nav span{width:9px;height:9px}}
+
+/* ====== CONTENT ====== */
+.pad{flex:1;display:flex;flex-direction:column;justify-content:stretch;padding:56px clamp(16px,3vw,48px) clamp(12px,2vw,24px)}
+.fill{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.5vw,18px)}
+
+/* ====== TYPOGRAPHY ====== */
+h1{font-weight:900;line-height:1.08;font-size:clamp(1.5rem,3.5vw,3rem)}
+h2{font-weight:800;line-height:1.1;font-size:clamp(1.2rem,2.8vw,2.4rem)}
+h3{font-weight:700;line-height:1.2;font-size:clamp(.82rem,1.2vw,1.05rem)}
+.lbl{display:inline-flex;padding:4px 10px;border-radius:4px;font-size:clamp(.5rem,.7vw,.65rem);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--bl3);background:var(--bl-bg);border:1px solid var(--bl-brd)}
+.dim{color:var(--dim)}.bl{color:var(--bl3)}.gn{color:var(--gn)}
+.sn-abs{position:absolute;bottom:10px;right:clamp(16px,3vw,48px);font-size:.55rem;color:var(--dim2);letter-spacing:.08em;z-index:10}
+
+/* ====== CARD ====== */
+.C{background:var(--surf);border:1px solid var(--brd);border-radius:var(--R);transition:.2s}
+
+/* ====== PHOTO PH ====== */
+.ph{background:var(--bg2);border:1px solid var(--brd);border-radius:var(--R);display:flex;align-items:center;justify-content:center;color:var(--dim2);font-size:clamp(.55rem,.7vw,.65rem);min-height:120px}
+
+/* ====== TABLE ====== */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:.55rem;font-weight:700;color:var(--dim);padding:7px 10px;border-bottom:1px solid var(--brd2);text-transform:uppercase;letter-spacing:.06em}
+.tbl td{font-size:clamp(.68rem,.9vw,.8rem);padding:8px 10px;border-bottom:1px solid var(--brd)}
+
+/* ====== BADGE ====== */
+.badge-ru{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:4px;background:var(--gn-bg);border:1px solid var(--gn-brd);font-size:.58rem;font-weight:600;color:var(--gn)}
+
+/* ====== STEP NUM ====== */
+.sn{width:clamp(26px,2.2vw,34px);height:clamp(26px,2.2vw,34px);border-radius:6px;background:var(--bl);display:flex;align-items:center;justify-content:center;font-size:clamp(.62rem,.8vw,.78rem);font-weight:800;color:#fff;flex-shrink:0}
+
+/* ====== FLOW INDEX ====== */
+.fi{font-size:clamp(.9rem,1.3vw,1.2rem);font-weight:900;color:var(--bl);line-height:1;flex-shrink:0;width:24px}
+
+/* ====== ICON BOX ====== */
+.ico{width:36px;height:36px;border-radius:6px;background:var(--bl-bg);border:1px solid var(--bl-brd);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ico svg{width:18px;height:18px;stroke:var(--bl3);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* ====== GRIDS ====== */
+.g{display:grid;gap:clamp(6px,1vw,12px)}
+.g1{grid-template-columns:1fr}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:899px){.g2,.g3,.g4,.g5{grid-template-columns:1fr 1fr}.g5{grid-template-columns:1fr}}
+@media(max-width:599px){.g2{grid-template-columns:1fr}.mob1{grid-template-columns:1fr!important}}
+
+/* ====== KPI ====== */
+.kv{font-size:clamp(1.2rem,2vw,1.8rem);font-weight:900;color:var(--gn)}
+.kl{font-size:clamp(.52rem,.6vw,.6rem);color:var(--dim);margin-top:2px}
+
+/* ====== REVEAL ====== */
+.rv{opacity:0;transform:translateY(20px);transition:opacity .5s,transform .5s}.rv.v{opacity:1;transform:none}
+
+/* ====== PHONE MODE ====== */
+body.phone-mode .S{min-height:auto;height:auto;scroll-snap-align:none}
+body.phone-mode{scroll-snap-type:none}
+body.phone-mode .pad{padding:56px 16px 20px}
+body.phone-mode .S+.S{border-top:1px solid var(--brd)}
+
+/* ====== PC MODE ====== */
+body.pc-mode{scroll-snap-type:y mandatory}
+body.pc-mode .S{min-height:100vh;min-height:100dvh;scroll-snap-align:start}
+</style>
+</head>
+<body>
+
+<!-- ====== MODE PICKER ====== -->
+<div id="picker">
+  <h1>Выберите режим просмотра</h1>
+  <p>Презентация адаптируется под ваше устройство</p>
+  <div class="pick-btns">
+    <button class="pick-btn" onclick="startMode('phone')"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg></span>Телефон<small>Прокрутка без привязки</small></button>
+    <button class="pick-btn" onclick="startMode('pc')"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>Компьютер<small>Постраничная навигация</small></button>
+  </div>
+</div>
+
+<nav id="nav"></nav>
+
+<!-- ======= S1 — ТИТУЛЬНЫЙ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Контрактное производство</div><div class="hdr-n">01 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="badge-ru">Сделано в России</div>
+  <h1>Контрактное производство электроники и&nbsp;бытовой техники</h1>
+  <p class="dim" style="max-width:620px">Локализация высокотехнологичных компонентов. Полный цикл ODM/OEM производства.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:5px">
+    <span class="lbl">ODM/OEM производство</span><span class="lbl">Электроника</span><span class="lbl">Склад комплектующих</span><span class="lbl">Пластмассовые изделия</span><span class="lbl">Печатные платы</span>
+  </div>
+  <div class="g g4 mob1" style="margin-top:auto">
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);text-align:center"><div style="font-size:clamp(1.2rem,2.2vw,2rem);font-weight:900;color:var(--bl3)">150+</div><div style="font-size:clamp(.5rem,.6vw,.6rem)" class="dim">тыс. м² производственных площадей</div></div>
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);text-align:center"><div style="font-size:clamp(1.2rem,2.2vw,2rem);font-weight:900;color:var(--bl3)">600+</div><div style="font-size:clamp(.5rem,.6vw,.6rem)" class="dim">тыс. м² земельных участков</div></div>
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);text-align:center"><div style="font-size:clamp(1.2rem,2.2vw,2rem);font-weight:900;color:var(--bl3)">50М+</div><div style="font-size:clamp(.5rem,.6vw,.6rem)" class="dim">компонентов / мес</div></div>
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);text-align:center"><div style="font-size:clamp(1.2rem,2.2vw,2rem);font-weight:900;color:var(--bl3)">24/7</div><div style="font-size:clamp(.5rem,.6vw,.6rem)" class="dim">непрерывная работа</div></div>
+  </div>
+</div></div>
+<div class="sn-abs">01 / 24</div>
+</section>
+
+<!-- ======= S2 — РАСПОЛОЖЕНИЕ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Расположение</div><div class="hdr-n">02 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Локация</div>
+  <h2>Расположение</h2>
+  <p class="dim" style="max-width:600px">Близость к основным логистическим центрам Москвы. Самый первый и самый крупный действующий «greenfield», полностью обеспеченный инженерной инфраструктурой.</p>
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(6px,1vw,10px);justify-content:center">
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg></div><div><strong>800 км</strong> <span class="dim">до порта Санкт-Петербурга</span></div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10A15.3 15.3 0 0 1 12 2z"/></svg></div><div><strong>680 км</strong> <span class="dim">до Минска (Беларусь)</span></div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><div><strong>93 км</strong> <span class="dim">до Калуги</span></div></div>
+      <div class="badge-ru" style="margin-top:4px">Сделано в России</div>
+    </div>
+    <div class="ph" style="flex:1;min-height:200px">Карта расположения</div>
+  </div>
+</div></div>
+<div class="sn-abs">02 / 24</div>
+</section>
+
+<!-- ======= S3 — ЛОГИСТИКА ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Логистика</div><div class="hdr-n">03 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(8px,1vw,12px)">
+      <div class="lbl">Входная логистика</div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="12" rx="2"/><path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg></div><div><strong>7</strong> железнодорожных станций</div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.4-.1.9.3 1.1l5.8 3.5-2.8 2.8L4.2 13c-.3 0-.7.1-.9.4l-.2.3c-.2.4-.1.9.3 1.1L6 16.6c.2.4.7.5 1.1.3l.3-.2c.3-.2.4-.6.4-.9l-1.5-2.5 2.8-2.8 3.5 5.8c.2.4.7.5 1.1.3l.5-.3c.4-.2.6-.6.5-1.1z"/></svg></div><div><strong>3</strong> международных аэропорта</div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><path d="M2 20h20M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/></svg></div><div><strong>2</strong> морских порта</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:clamp(8px,1vw,12px)">
+      <div class="lbl">Исходящая логистика</div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Склад готовой продукции находится на заводе.</p></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Гибкое реагирование на внезапные колебания необходимых объёмов продукции.</p></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Быстрая доставка готовой продукции.</p></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Близкое расположение к Москве (трассы М-3, М-2, М-4, М-12).</p></div>
+    </div>
+  </div>
+</div></div>
+<div class="sn-abs">03 / 24</div>
+</section>
+
+<!-- ======= S4 — ИНФРАСТРУКТУРА ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Инфраструктура</div><div class="hdr-n">04 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Инфраструктура</div>
+  <h2>Производственные мощности</h2>
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(8px,1vw,12px);justify-content:center">
+      <div style="display:flex;gap:clamp(6px,1vw,12px)">
+        <div class="C" style="padding:clamp(12px,1.5vw,20px);text-align:center;flex:1"><div style="font-size:clamp(1.3rem,2.2vw,2rem);font-weight:900;color:var(--bl3)">150+</div><div style="font-size:clamp(.5rem,.6vw,.6rem)" class="dim">тыс. м² площадей</div></div>
+        <div class="C" style="padding:clamp(12px,1.5vw,20px);text-align:center;flex:1"><div style="font-size:clamp(1.3rem,2.2vw,2rem);font-weight:900;color:var(--bl3)">600+</div><div style="font-size:clamp(.5rem,.6vw,.6rem)" class="dim">тыс. м² земли</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:clamp(5px,.8vw,8px)">
+        <div style="display:flex;gap:8px;align-items:center"><div class="sn">1</div><span>Производство пластмассовых изделий</span></div>
+        <div style="display:flex;gap:8px;align-items:center"><div class="sn">2</div><span>Склад готовой продукции</span></div>
+        <div style="display:flex;gap:8px;align-items:center"><div class="sn">3</div><span>Склад материалов</span></div>
+        <div style="display:flex;gap:8px;align-items:center"><div class="sn">4</div><span>Сборочные линии электронных товаров</span></div>
+      </div>
+    </div>
+    <div class="ph" style="flex:1;min-height:200px">Схема территории</div>
+  </div>
+</div></div>
+<div class="sn-abs">04 / 24</div>
+</section>
+
+<!-- ======= S5 — МОЩНОСТИ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Мощности</div><div class="hdr-n">05 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Производственные мощности по направлениям</div>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column"><h3 style="color:var(--bl3);margin-bottom:10px">Пластмассовые изделия</h3><table class="tbl"><tr><th>Параметр</th><th>Значение</th></tr><tr><td>Машин</td><td><strong>14</strong></td></tr><tr><td>День / месяц</td><td><strong>13К / 260К</strong></td></tr><tr><td>Группы / смены</td><td><strong>3 / 3</strong></td></tr></table></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column"><h3 style="color:var(--bl3);margin-bottom:10px">Мониторы и дисплеи</h3><table class="tbl"><tr><th>Параметр</th><th>Значение</th></tr><tr><td>Линии</td><td><strong>4</strong></td></tr><tr><td>День / месяц</td><td><strong>12К / 252К</strong></td></tr><tr><td>Группы / смены</td><td><strong>1</strong></td></tr></table></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column"><h3 style="color:var(--bl3);margin-bottom:10px">Печатные платы</h3><table class="tbl"><tr><th>Параметр</th><th>Значение</th></tr><tr><td>Линии</td><td><strong>Несколько</strong></td></tr><tr><td>Производительность</td><td><strong>50 млн+ / мес</strong></td></tr><tr><td>Режим</td><td><strong>24/7</strong></td></tr></table></div>
+  </div>
+</div></div>
+<div class="sn-abs">05 / 24</div>
+</section>
+
+<!-- ======= S6 — ПРОИЗВОДСТВО ДИСПЛЕЕВ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Дисплеи</div><div class="hdr-n">06 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Производство дисплеев</div>
+  <h2>4 современные линии</h2>
+  <p class="dim">В цеху по производству дисплеев установлены 4 современные линии, оснащённые всем необходимым оборудованием. Производительность от 1К в день.</p>
+  <div class="ph" style="flex:1;min-height:200px">Фото цеха</div>
+</div></div>
+<div class="sn-abs">06 / 24</div>
+</section>
+
+<!-- ======= S7 — ВИДЫ ПРОДУКЦИИ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Продукция</div><div class="hdr-n">07 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Основные виды продукции</div>
+  <div class="g g4 mob1" style="flex:1">
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>ЖК экраны</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>Мониторы</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>Профессиональные дисплеи</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>Цифровые вывески</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>Видеостены</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>Коммерческие ТВ</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center"><h3>Серверы, ПК, ноутбуки, коммутаторы</h3></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,18px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-color:var(--bl-brd)"><div style="font-size:clamp(1rem,1.8vw,1.5rem);font-weight:900;color:var(--bl3)">24″–85″</div><span class="dim" style="font-size:.6rem">Диагонали</span></div>
+  </div>
+  <p class="dim" style="font-size:clamp(.62rem,.75vw,.72rem)"><strong class="bl">Процессы:</strong> Пайка СНД — Сборка — Настройка — Проверка качества — Упаковка</p>
+</div></div>
+<div class="sn-abs">07 / 24</div>
+</section>
+
+<!-- ======= S8 — ПРОЦЕССЫ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Процессы</div><div class="hdr-n">08 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Производственные процессы</div>
+  <div class="g g5" style="flex:1">
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;flex-direction:column;gap:6px"><div class="sn">1</div><h3>Пайка СНД</h3><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Автоматизированная поверхностная пайка электронных компонентов на высокоточной линии. Контроль качества пайки и соблюдение ESD/EOS на всех этапах.</p></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;flex-direction:column;gap:6px"><div class="sn">2</div><h3>Сборка</h3><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Высокоскоростные конвейерные линии с антистатическими материалами. Промышленные роботы, точный контроль момента затяжки, стандарты 5S, FIFO.</p></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;flex-direction:column;gap:6px"><div class="sn">3</div><h3>Настройка</h3><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Профессиональное измерительное оборудование для настройки баланса белого и параметров изображения. Цветоанализаторы и генераторы видеосигнала.</p></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;flex-direction:column;gap:6px"><div class="sn">4</div><h3>Проверка</h3><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Автоматическая идентификация компонентов и контроль соответствия модели. Электрические и функциональные испытания готовой продукции.</p></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;flex-direction:column;gap:6px"><div class="sn">5</div><h3>Упаковка</h3><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Полностью автоматизированная линия. Формирование коробов, паллетирование и подготовка к отгрузке.</p></div>
+  </div>
+</div></div>
+<div class="sn-abs">08 / 24</div>
+</section>
+
+<!-- ======= S9 — ПЛАСТИК ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Пластик</div><div class="hdr-n">09 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Производство пластмассовых изделий</div>
+  <p class="dim">В цеху установлено 14 термопластавтомата с оснасткой для выпуска пластиковых элементов для ЖК и дисплеев.</p>
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.8vw,8px);justify-content:center">
+      <h3>Парк термопластавтоматов</h3>
+      <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:center;flex:1"><div style="font-weight:800;color:var(--bl);width:20px">1</div>Цех производства с термопластавтоматами</div>
+      <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:center;flex:1"><div style="font-weight:800;color:var(--bl);width:20px">2</div>Зона обслуживания / ремонта пресс-форм</div>
+      <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:center;flex:1"><div style="font-weight:800;color:var(--bl);width:20px">3</div>Зона хранения сырья</div>
+      <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:center;flex:1"><div style="font-weight:800;color:var(--bl);width:20px">4</div>Цех сборки, УЗ сварки, нанесения печати</div>
+    </div>
+    <div class="ph" style="flex:1;min-height:200px">Фото цеха ТПА</div>
+  </div>
+</div></div>
+<div class="sn-abs">09 / 24</div>
+</section>
+
+<!-- ======= S10 — МОНТАЖ ПП ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Печатные платы</div><div class="hdr-n">10 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Монтаж печатных плат</div>
+  <h2>SMT-линии Hitachi & Panasonic</h2>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);display:flex;flex-direction:column;gap:8px;justify-content:center"><h3>Производственная база</h3><p class="dim" style="font-size:clamp(.65rem,.78vw,.76rem)">Линии поверхностного монтажа на оборудовании ведущих мировых производителей — Hitachi и Panasonic.</p></div>
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);display:flex;flex-direction:column;gap:8px;justify-content:center"><h3>Полный цикл</h3><p class="dim" style="font-size:clamp(.65rem,.78vw,.76rem)">Высокопроизводственный монтаж с выпуском до 1 млн компонентов в сутки.</p></div>
+    <div class="C" style="padding:clamp(12px,1.5vw,20px);display:flex;flex-direction:column;gap:8px;justify-content:center"><h3>Контроль качества</h3><p class="dim" style="font-size:clamp(.65rem,.78vw,.76rem)">Каждая плата проходит визуальную и функциональную проверку на финальном этапе производства.</p></div>
+  </div>
+  <div class="ph" style="min-height:clamp(100px,15vw,200px)">Фото SMT-линии</div>
+</div></div>
+<div class="sn-abs">10 / 24</div>
+</section>
+
+<!-- ======= S11–13 — SMT ЛИНИИ (единый шаблон, 3 слайда) ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">SMT — Линия 1 (S01)</div><div class="hdr-n">11 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Оборудование SMT линий: Линия 1 (S01)</div>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">01</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Подготовка плат</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Загрузка печатных плат и подача на производственную линию.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">02</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Нанесение паяльной пасты</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Трафаретная печать с автоматической оптической инспекцией.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">03</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Установка SMD-компонентов</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Высокоскоростной монтаж чип-компонентов и микросхем.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">04</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Оптический контроль (AOI)</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Автоматическая проверка корректности установки.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">05</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Пайка оплавлением</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Конвекционная печь с контролем температурного профиля.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">06</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Повторный контроль</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Оптическая инспекция после пайки и отбраковка.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">07</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Ручная установка</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Монтаж компонентов, не предназначенных для автомата.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">08</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Функц. тестирование</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Проверка работоспособности и электрических параметров.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px;align-items:flex-start"><div class="fi">09</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Упаковка и выгрузка</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Подготовка к дальнейшему использованию или отгрузке.</p></div></div>
+  </div>
+</div></div>
+<div class="sn-abs">11 / 24</div>
+</section>
+
+<!-- S12 -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">SMT — Линии 2–3 (S05–S08)</div><div class="hdr-n">12 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Оборудование SMT линий: Линии 2–3 (S05 / S06 / S07 / S08)</div>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">01</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Подготовка плат</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Загрузка и подача на линию.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">02</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Паяльная паста</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Трафаретная печать с AOI.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">03</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Установка SMD</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Высокоскоростной монтаж.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">04</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">AOI</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Автоматическая проверка.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">05</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Пайка</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Конвекционная печь.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">06</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Повт. контроль</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Инспекция и отбраковка.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">07</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Ручной монтаж</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Нестандартные компоненты.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">08</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Тестирование</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Работоспособность и параметры.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">09</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Упаковка</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Подготовка к отгрузке.</p></div></div>
+  </div>
+</div></div>
+<div class="sn-abs">12 / 24</div>
+</section>
+
+<!-- S13 -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">SMT — Линия 4 (S09/S10)</div><div class="hdr-n">13 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Оборудование SMT линий: Линия 4 (S09/S10)</div>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">01</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Подготовка плат</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Загрузка и подача на линию.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">02</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Паяльная паста</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Трафаретная печать с AOI.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">03</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Установка SMD</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Высокоскоростной монтаж.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">04</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">AOI</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Автоматическая проверка.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">05</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Пайка</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Конвекционная печь.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">06</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Повт. контроль</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Инспекция и отбраковка.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">07</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Ручной монтаж</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Нестандартные компоненты.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">08</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Тестирование</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Работоспособность и параметры.</p></div></div>
+    <div class="C" style="padding:clamp(8px,1vw,14px);display:flex;gap:8px"><div class="fi">09</div><div><strong style="font-size:clamp(.65rem,.8vw,.76rem)">Упаковка</strong><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)">Подготовка к отгрузке.</p></div></div>
+  </div>
+</div></div>
+<div class="sn-abs">13 / 24</div>
+</section>
+
+<!-- ======= S14 — THT + СКЛАД ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">THT / Склад</div><div class="hdr-n">14 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(8px,1vw,12px)">
+      <div class="lbl">Выводной монтаж — THT</div>
+      <p class="dim" style="flex:1">Для монтажа выводных и комбинированных компонентов применяется технология волновой пайки. Паяное соединение формируется за счёт кратковременного контакта выводов компонентов и нижней поверхности печатной платы с расплавленным припоем, подаваемым в виде волны. Установка выводных компонентов выполняется с использованием автоматов подачи из россыпи и ленты.</p>
+      <div class="ph" style="min-height:clamp(80px,12vw,160px)">Фото THT</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:clamp(8px,1vw,12px)">
+      <div class="lbl">Склад компонентов</div>
+      <p class="dim" style="flex:1">Специализированное складское пространство площадью около 160 м². Контролируемый микроклимат с поддержанием параметров температуры и влажности. Антистатическое напольное покрытие. Хранение и оперативный поиск компонентов обеспечиваются системой стеллажей.</p>
+      <div class="ph" style="min-height:clamp(80px,12vw,160px)">Фото склада</div>
+    </div>
+  </div>
+</div></div>
+<div class="sn-abs">14 / 24</div>
+</section>
+
+<!-- ======= S15 — СБОРКА ПК ч.1 ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Сборка ПК</div><div class="hdr-n">15 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Сборка ПК, серверов и коммутационного оборудования</div>
+  <p class="dim">Сборка и конфигурирование ПК, серверных решений, сетевого и коммутационного оборудования, мультимедийных комплексов и терминалов ВКС.</p>
+  <div class="g g2" style="flex:1">
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;gap:8px;align-items:flex-start"><div class="sn">1</div><div><strong>Аппаратная совместимость</strong><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Подбор и интеграция компонентов с учётом архитектуры системы, требований к производительности и совместимости.</p></div></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;gap:8px;align-items:flex-start"><div class="sn">2</div><div><strong>Конфигурация и масштабируемость</strong><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Формирование конфигураций под сценарии эксплуатации с возможностью расширения и модернизации.</p></div></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;gap:8px;align-items:flex-start"><div class="sn">3</div><div><strong>Надёжность и отказоустойчивость</strong><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Компоненты промышленного класса. Контроль сборки, кабельного хозяйства и систем охлаждения.</p></div></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px);display:flex;gap:8px;align-items:flex-start"><div class="sn">4</div><div><strong>Электропитание и охлаждение</strong><p class="dim" style="font-size:clamp(.6rem,.72vw,.7rem)">Расчёт энергопотребления, резервирование питания, эффективный теплоотвод.</p></div></div>
+  </div>
+</div></div>
+<div class="sn-abs">15 / 24</div>
+</section>
+
+<!-- ======= S16 — СБОРКА ч.2 ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Подготовка и тестирование</div><div class="hdr-n">16 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px"><div class="lbl">Программная подготовка</div><p style="margin-top:6px">Установка и настройка ОС и прошивок</p><p>Обновление BIOS, BMC, firmware</p><p>Конфигурирование сетевых параметров и сервисов управления</p></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px"><div class="lbl">Тестирование</div><p style="margin-top:6px">Проверка работоспособности всех компонентов</p><p>Нагрузочное и функциональное тестирование</p><p>Контроль стабильности перед вводом в эксплуатацию</p></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px"><div class="lbl">Применение</div><p style="margin-top:6px">Рабочие места и вычислительные узлы</p><p>Серверные и сетевые решения</p><p>Мультимедийное оборудование</p><p>Терминалы и комплексы ВКС</p></div>
+  </div>
+</div></div>
+<div class="sn-abs">16 / 24</div>
+</section>
+
+<!-- ======= S17 — КК обзор ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Контроль качества</div><div class="hdr-n">17 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Контроль качества</div>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px;justify-content:center"><h3>Входной контроль</h3><p class="dim">Исключение дефектных комплектующих до попадания в производство. Проверка электрических и механических компонентов.</p></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px;justify-content:center"><h3>Выходной контроль</h3><p class="dim">Многоуровневая проверка: инспекция на линии, выборочная проверка, детальный анализ.</p></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px;justify-content:center"><h3>Тестирование надёжности</h3><p class="dim">Испытания на транспортные нагрузки и климатические условия. Проверка безопасности, энергоэффективности и качества изображения.</p></div>
+  </div>
+</div></div>
+<div class="sn-abs">17 / 24</div>
+</section>
+
+<!-- ======= S18 — ВХОДНАЯ ИНСПЕКЦИЯ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Входная инспекция</div><div class="hdr-n">18 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)"><div class="lbl">Электрические компоненты</div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Зоны ESD/EOS для безопасной работы</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Проверка дисплеев 24–85″: Konica Minolta CA-310/CA-210</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Генераторы паттернов Master Co, MSPG-6100L</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>HiPot Chroma 19032: изоляция, проводники, обрывы/замыкания</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Серверные компоненты — надёжность и стандарты</p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)"><div class="lbl">Механические компоненты</div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Гранитные столы для проверки геометрии</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>MITUTOYO: штангенциркули до 2000 мм, высотомеры до 600 мм, микрометры</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Лазерные дальномеры TESTINTEX, измерители усилия DS2-500N</p></div>
+      <div class="ph" style="flex:1;min-height:80px">Фото контроля</div>
+    </div>
+  </div>
+</div></div>
+<div class="sn-abs">18 / 24</div>
+</section>
+
+<!-- ======= S19 — ВЫХОДНАЯ ИНСПЕКЦИЯ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Выходная инспекция</div><div class="hdr-n">19 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)"><div class="lbl">Линейная инспекция</div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Соответствие сборки рабочей инструкции</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Контроль обращения с компонентами</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Тестирование внимательности операторов и защиты от статики</p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)"><div class="lbl">Выборочная и детальная</div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Комплектация и совместимость модулей серверов</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Визуальная и функциональная проверка дисплеев</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>HiPot, энергопотребление, баланс белого</p></div>
+    </div>
+  </div>
+  <div class="C" style="padding:clamp(8px,1vw,12px);border-color:var(--bl-brd)"><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)"><strong class="bl">Оборудование:</strong> MSPG-6100L (Master Co) · CA-310/CA-210 (Konica Minolta) · Chroma 19032 · WT310 (Yokogawa) · Т-11 (ФизТех)</p></div>
+</div></div>
+<div class="sn-abs">19 / 24</div>
+</section>
+
+<!-- ======= S20 — НАДЁЖНОСТЬ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Надёжность</div><div class="hdr-n">20 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)"><div class="lbl">Механическая устойчивость</div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Проверка целостности при транспортировке и перемещении внутри дата-центров</p></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Симуляция вибраций и ударов с программируемым ускорением и частотой</p></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Имитация падений и столкновений при погрузке и хранении</p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)"><div class="lbl">Климатические тесты</div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Испытания в экстремальных температурно-влажностных режимах</p></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);flex:1"><p>Тестирование на долговечность компонентов и стабильность работы</p></div>
+      <div class="ph" style="flex:1;min-height:80px">Фото лаборатории</div>
+    </div>
+  </div>
+  <div class="C" style="padding:clamp(8px,1vw,12px);border-color:var(--bl-brd)"><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)"><strong class="bl">Оборудование:</strong> Accu Drop 500 · VR8500 · EBE-6H20W2P2CL-38 (Япония)</p></div>
+</div></div>
+<div class="sn-abs">20 / 24</div>
+</section>
+
+<!-- ======= S21 — БЕЗОПАСНОСТЬ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Безопасность</div><div class="hdr-n">21 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px"><div class="lbl">Электробезопасность</div><p style="margin-top:4px">Проверка заземления компонентов</p><p>Контроль утечек тока и сопротивления изоляции</p><p>Тестирование коммутационных модулей на соответствие стандартам</p></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px"><div class="lbl">Качество изображения</div><p style="margin-top:4px">Равномерность подсветки и баланс белого</p><p>Измерение яркости и цветопередачи</p><p>Стабильность изображения при различных режимах</p></div>
+    <div class="C" style="padding:clamp(14px,1.8vw,24px);display:flex;flex-direction:column;gap:8px"><div class="lbl">Энергопотребление</div><p style="margin-top:4px">Контроль в рабочем и режиме ожидания</p><p>Соответствие стандартам энергоэффективности для серверов и дисплеев</p></div>
+  </div>
+  <div class="C" style="padding:clamp(8px,1vw,12px);border-color:var(--bl-brd)"><p class="dim" style="font-size:clamp(.55rem,.65vw,.62rem)"><strong class="bl">Оборудование:</strong> VG-879 (Astro) · CA-310 (Konica Minolta) · Chroma 19032 · WT310 (Yokogawa)</p></div>
+</div></div>
+<div class="sn-abs">21 / 24</div>
+</section>
+
+<!-- ======= S22 — СКЛАД ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Склад</div><div class="hdr-n">22 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="lbl">Склад хранения комплектующих — Класс А, с 2011 года</div>
+  <div class="g g4 mob1" style="">
+    <div class="C" style="padding:clamp(10px,1.2vw,16px);text-align:center"><div style="font-size:clamp(1rem,1.8vw,1.6rem);font-weight:900;color:var(--bl3)">10 080 м²</div><div class="dim" style="font-size:.55rem">Общая площадь</div></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,16px);text-align:center"><div style="font-size:clamp(1rem,1.8vw,1.6rem);font-weight:900;color:var(--bl3)">850 м²</div><div class="dim" style="font-size:.55rem">Зона приёмки</div></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,16px);text-align:center"><div style="font-size:clamp(1rem,1.8vw,1.6rem);font-weight:900;color:var(--bl3)">6 → 24</div><div class="dim" style="font-size:.55rem">ТС за 8 часов</div></div>
+    <div class="C" style="padding:clamp(10px,1.2vw,16px);text-align:center"><div style="font-size:clamp(1rem,1.8vw,1.6rem);font-weight:900;color:var(--bl3)">13 м</div><div class="dim" style="font-size:.55rem">Высота потолка</div></div>
+  </div>
+  <div class="g g3" style="flex:1">
+    <div class="C" style="padding:clamp(8px,1vw,12px);display:flex;align-items:center"><p>Бетонный пол с противопылевым покрытием, нагрузка до 5 т/м²</p></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);display:flex;align-items:center"><p>6 доковых ворот с регулируемой высотой</p></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);display:flex;align-items:center"><p>Пожарная сигнализация, вентиляция, системы тушения, отопление</p></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);display:flex;align-items:center"><p>Круглосуточная охрана и видеонаблюдение</p></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);display:flex;align-items:center"><p>Система управления складом с оптоволоконной связью</p></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);display:flex;align-items:center"><p>Площадки для стоянки и разворота крупнотоннажного транспорта</p></div>
+  </div>
+  <div class="g g4 mob1">
+    <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center"><div class="kv">100%</div><div class="kl">Соответствие остатков</div></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center"><div class="kv">0</div><div class="kl">Повреждений</div></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center"><div class="kv">0</div><div class="kl">Расхождений</div></div>
+    <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center"><div class="kv">0 мин</div><div class="kl">Простоев линий</div></div>
+  </div>
+</div></div>
+<div class="sn-abs">22 / 24</div>
+</section>
+
+<!-- ======= S23 — СТЕЛЛАЖИ + ТЕХНИКА ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Стеллажи и техника</div><div class="hdr-n">23 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv">
+  <div class="g g2" style="flex:1">
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)">
+      <div class="lbl">Стеллажи</div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>29 рядов, высота 8 100 мм. Размеры: 2 600×900×2 000 мм и 3 700×1 200×2 000 мм</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Проверки по ГОСТ Р 55525, ГОСТ Р 57381, ГОСТ Р 59912</p></div>
+      <div class="C" style="padding:clamp(8px,1vw,12px);flex:1"><p>Стандартные: 19 линий × 46 мест. Нестандартные: 10 линий × 35 мест. Проход: 1 600 мм</p></div>
+      <div style="display:flex;gap:clamp(4px,.6vw,8px)">
+        <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center;flex:1"><div style="font-size:clamp(.9rem,1.4vw,1.3rem);font-weight:900;color:var(--bl3)">5 001</div><div class="dim" style="font-size:.5rem">Стеллажи</div></div>
+        <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center;flex:1"><div style="font-size:clamp(.9rem,1.4vw,1.3rem);font-weight:900;color:var(--bl3)">700</div><div class="dim" style="font-size:.5rem">Пол</div></div>
+        <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center;flex:1"><div style="font-size:clamp(.9rem,1.4vw,1.3rem);font-weight:900;color:var(--bl3)">260</div><div class="dim" style="font-size:.5rem">Норма/8ч</div></div>
+        <div class="C" style="padding:clamp(8px,1vw,12px);text-align:center;flex:1"><div style="font-size:clamp(.9rem,1.4vw,1.3rem);font-weight:900;color:var(--bl3)">520</div><div class="dim" style="font-size:.5rem">Макс/8ч</div></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:clamp(5px,.7vw,8px)">
+      <div class="lbl">Техника</div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="1"/><path d="M7 8V6a5 5 0 0 1 10 0v2"/></svg></div><div><strong>Узкопроходный высотный штабелер</strong><br><span class="dim">Jungheinrich, STIHL</span></div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><rect x="1" y="6" width="15" height="12" rx="2"/><path d="M16 10h4l3 3v3h-7V10z"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/></svg></div><div><strong>Электропогрузчик</strong><br><span class="dim">Jungheinrich</span></div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div><strong>Электророхля</strong><br><span class="dim">Jungheinrich</span></div></div>
+      <div class="C" style="padding:clamp(10px,1.2vw,16px);display:flex;gap:10px;align-items:center;flex:1"><div class="ico"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><div><strong>Электротягач</strong><br><span class="dim">Jungheinrich</span></div></div>
+    </div>
+  </div>
+</div></div>
+<div class="sn-abs">23 / 24</div>
+</section>
+
+<!-- ======= S24 — КОНТАКТЫ ======= -->
+<section class="S">
+<div class="hdr"><div class="logo-ph">ЛОГОТИП</div><div class="hdr-t">Контакты</div><div class="hdr-n">24 / 24</div></div><div class="bl-line"></div>
+<div class="pad"><div class="fill rv" style="align-items:center;justify-content:center;text-align:center">
+  <div class="C" style="padding:clamp(28px,4vw,56px) clamp(24px,4vw,64px);max-width:540px;width:100%;display:flex;flex-direction:column;gap:14px;align-items:center;border-color:var(--bl-brd)">
+    <div class="logo-ph" style="width:160px;height:48px">ЛОГОТИП</div>
+    <h2 style="font-size:clamp(1.2rem,2.4vw,2rem)">Контактная информация</h2>
+    <p class="dim">Свяжитесь с нами для обсуждения сотрудничества</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p class="dim">Телефон: <a href="tel:+70000000000" style="color:var(--bl3);text-decoration:none">+7 (000) 000-00-00</a></p>
+      <p class="dim">Почта: <a href="mailto:info@example.com" style="color:var(--bl3);text-decoration:none">info@example.com</a></p>
+      <p class="dim">Сайт: <a href="#" style="color:var(--bl3);text-decoration:none">www.example.com</a></p>
+      <p class="dim">Адрес: Калужская область, Россия</p>
+    </div>
+    <div class="badge-ru" style="margin-top:6px">Сделано в России</div>
+  </div>
+  <div style="display:flex;gap:clamp(8px,1.2vw,14px);flex-wrap:wrap;justify-content:center;margin-top:12px">
+    <div class="C" style="padding:clamp(10px,1.4vw,18px) clamp(14px,2vw,24px);text-align:center"><div style="font-size:clamp(1rem,1.6vw,1.4rem);font-weight:900;color:var(--bl3)">150+</div><div class="dim" style="font-size:.55rem">тыс. м² площадей</div></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px) clamp(14px,2vw,24px);text-align:center"><div style="font-size:clamp(1rem,1.6vw,1.4rem);font-weight:900;color:var(--bl3)">50М+</div><div class="dim" style="font-size:.55rem">компонентов / мес</div></div>
+    <div class="C" style="padding:clamp(10px,1.4vw,18px) clamp(14px,2vw,24px);text-align:center"><div style="font-size:clamp(1rem,1.6vw,1.4rem);font-weight:900;color:var(--bl3)">24/7</div><div class="dim" style="font-size:.55rem">работа</div></div>
+  </div>
+</div></div>
+<div class="sn-abs">24 / 24</div>
+</section>
+
+<script>
+/* MODE START */
+function startMode(mode){
+  document.getElementById('picker').style.display='none';
+  document.body.classList.add('started');
+  if(mode==='pc'){document.body.classList.add('pc-mode')}
+  else{document.body.classList.add('phone-mode')}
+  buildNav();
+  window.scrollTo(0,0);
+  setTimeout(()=>{upDots();document.querySelectorAll('.rv').forEach(el=>io.observe(el))},100);
+}
+
+/* NAV */
+const SS=document.querySelectorAll('.S');
+const nav=document.getElementById('nav');
+function buildNav(){
+  SS.forEach((_,i)=>{const d=document.createElement('span');d.onclick=()=>SS[i].scrollIntoView({behavior:'smooth'});nav.appendChild(d)});
+}
+function upDots(){
+  const dots=[...nav.children];
+  let idx=0;
+  SS.forEach((s,i)=>{if(s.getBoundingClientRect().top<window.innerHeight*.5)idx=i});
+  dots.forEach((d,i)=>d.classList.toggle('a',i===idx));
+}
+window.addEventListener('scroll',upDots,{passive:true});
+
+/* REVEAL */
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('v')})},{threshold:.1});
+
+/* KEYBOARD */
+let cur=0;
+document.addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('pc-mode'))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();cur=Math.min(cur+1,SS.length-1);SS[cur].scrollIntoView({behavior:'smooth'})}
+  if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();cur=Math.max(cur-1,0);SS[cur].scrollIntoView({behavior:'smooth'})}
+});
+</script>
+</body>
+</html>
